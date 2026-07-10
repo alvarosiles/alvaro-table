@@ -10,18 +10,18 @@
     "start": "npm run compile && tsc -p ./run.tsconfig.json",
     "build": "npm run compile && tsc -p ./tsconfig.json",
     "test": "echo \"Error: no test specified\" && exit 1",
-     "copy-assets": "mkdir -p dist/Assets/svg && cp -r src/Assets/svg/* dist/Assets/svg/"
+    "copy-assets": "mkdir -p dist/Assets/svg && cp -r src/Assets/svg/* dist/Assets/svg/"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/servisofts/servisofts-table.git"
+    "url": "https://github.com/alvarosiles/alvaro-table.git"
   },
-  "author": "Servisofts SRL",
+  "author": "alvarosiles",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/servisofts/servisofts-table/issues"
+    "url": "https://github.com/alvarosiles/alvaro-table/issues"
   },
-  "homepage": "https://github.com/servisofts/servisofts-table#readme",
+  "homepage": "https://github.com/alvarosiles/alvaro-table#readme",
   "dependencies": {
     "@shopify/flash-list": "1.5.0",
     "react-window": "1.8.9"
