@@ -1,0 +1,28 @@
+import React, { Component } from 'react';
+import { SFlashListProps } from './types';
+import { VariableSizeList } from "react-window";
+export default class SFlashList extends Component<SFlashListProps> {
+    state: {
+        layout: {
+            width: number;
+            height: number;
+        };
+    };
+    ref: InstanceType<typeof VariableSizeList> | null;
+    private _renderItem;
+    private _data;
+    private _itemHeights;
+    private _minChangedIndex;
+    private _scheduledReset;
+    _RowItem: ({ index, style }: {
+        index: number;
+        style: React.CSSProperties;
+    }) => JSX.Element;
+    componentDidUpdate(prevProps: SFlashListProps): void;
+    componentWillUnmount(): void;
+    resetAfterIndex(index: number, shouldForceUpdate?: boolean): void;
+    scrollToOffset(e: {
+        offset: number;
+    }): void;
+    render(): JSX.Element;
+}

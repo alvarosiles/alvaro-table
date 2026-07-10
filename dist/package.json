@@ -1,0 +1,45 @@
+{
+  "name": "alvaro-table",
+  "version": "0.0.1",
+  "description": "",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "up": "npm run build && cd dist && npm publish",
+    "compile": "rm -rf dist  && mkdir dist && cp package.json dist/package.json && npm run copy-assets",
+    "start": "npm run compile && tsc -p ./run.tsconfig.json",
+    "build": "npm run compile && tsc -p ./tsconfig.json",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "copy-assets": "mkdir -p dist/Assets/svg && cp -r src/Assets/svg/* dist/Assets/svg/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alvarosiles/alvaro-table.git"
+  },
+  "author": "alvarosiles",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/alvarosiles/alvaro-table/issues"
+  },
+  "homepage": "https://github.com/alvarosiles/alvaro-table#readme",
+  "dependencies": {
+    "@shopify/flash-list": "1.5.0",
+    "react-window": "1.8.9"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*",
+    "react-native-web": "*",
+    "react-native-svg": "^12.1.1",
+    "xlsx-color": "^0.14.30",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "typescript": "^4.1.3",
+    "@types/react": "17.0.2",
+    "@types/react-native": "0.64.4",
+    "react-native-svg": "^12.1.1",
+    "xlsx-color": "^0.14.30",
+    "xlsx": "^0.18.5"
+  }
+}
