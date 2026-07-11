@@ -1,14 +1,31 @@
 import { DataType } from "..";
-import SDate from "../../Components/SDate";
 
 type DataTypeOperators = typeof OPERATORS[keyof typeof OPERATORS];
 
-// "time" filters compare only the hour/minute of day, ignoring the date part.
+// "time" filters compare only the hour/minute of day, ignoring the date part
+// and whatever dateFormat the column displays (eg. "yyyy-MM-dd hh:mm:ss").
+// Accepts a Date, a plain "HH:mm"/"HH:mm:ss" string (typed in the filter input),
+// or a full date/ISO string (picked from the filter's value checklist).
 const minutesOfDay = (value: Date | string) => {
     if (value instanceof Date) return value.getHours() * 60 + value.getMinutes();
-    const [h, m] = String(value).split(":");
-    return (Number(h) || 0) * 60 + (Number(m) || 0);
+    const plainTime = String(value).match(/^(\d{1,2}):(\d{2})/);
+    if (plainTime) return Number(plainTime[1]) * 60 + Number(plainTime[2]);
+    const asDate = new Date(value);
+    if (!isNaN(asDate.getTime())) return asDate.getHours() * 60 + asDate.getMinutes();
+    return 0;
 }
+
+// "date" filters compare only the calendar day, ignoring whatever time of day
+// the underlying value carries (a column can hold a full timestamp and still
+// display it via dateFormat="yyyy-MM-dd hh:mm:ss" while filtering by day only).
+const startOfDay = (value: Date | string) => {
+    const d = value instanceof Date ? value : new Date(value);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+// "datetime" filters compare the exact timestamp (day + time together),
+// unlike "date" (day only) and "time" (time of day only).
+const toTimestamp = (value: Date | string) => (value instanceof Date ? value : new Date(value)).getTime();
 
 export type FilterType = {
     col: string,
@@ -40,15 +57,11 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
     [OPERATORS.EQUAL]: (data, value, filtro) => {
         if (!data) return false;
         if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
             if (Array.isArray(value)) {
-                return value.some((v) => {
-                    const dateValue = new Date(v);
-                    return data.getTime() == dateValue.getTime()
-                });
-            } else {
-                const dateValue = new Date(value);
-                return data.getTime() == dateValue.getTime()
+                return value.some((v) => dataDay == startOfDay(v));
             }
+            return dataDay == startOfDay(value)
         }
         if (filtro.type == "time") {
             const dataMinutes = minutesOfDay(data);
@@ -56,6 +69,13 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
                 return value.some((v) => dataMinutes == minutesOfDay(v));
             }
             return dataMinutes == minutesOfDay(value)
+        }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime == toTimestamp(v));
+            }
+            return dataTime == toTimestamp(value)
         }
         if (Array.isArray(filtro.value)) {
 
@@ -65,6 +85,27 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
     },
     [OPERATORS.NOT_EQUAL]: (data, value, filtro) => {
         if (!data) return false;
+        if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataDay != startOfDay(v));
+            }
+            return dataDay != startOfDay(value)
+        }
+        if (filtro.type == "time") {
+            const dataMinutes = minutesOfDay(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataMinutes != minutesOfDay(v));
+            }
+            return dataMinutes != minutesOfDay(value)
+        }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime != toTimestamp(v));
+            }
+            return dataTime != toTimestamp(value)
+        }
         if (Array.isArray(filtro.value)) {
             return filtro.value.some((value) => data != value);
         }
@@ -73,15 +114,11 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
     [OPERATORS.GREATER_THAN]: (data, value, filtro) => {
         if (!data) return false;
         if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
             if (Array.isArray(value)) {
-                return value.some((v) => {
-                    const dateValue = new SDate(v, "yyyy-MM-dd");
-                    return data.getTime() > dateValue.getTime()
-                });
-            } else {
-                const dateValue = new SDate(value, "yyyy-MM-dd");
-                return data.getTime() > dateValue.getTime()
+                return value.some((v) => dataDay > startOfDay(v));
             }
+            return dataDay > startOfDay(value)
         }
         if (filtro.type == "time") {
             const dataMinutes = minutesOfDay(data);
@@ -90,20 +127,23 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
             }
             return dataMinutes > minutesOfDay(value)
         }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime > toTimestamp(v));
+            }
+            return dataTime > toTimestamp(value)
+        }
         return data > value
     },
     [OPERATORS.LESS_THAN]: (data, value, filtro) => {
         if (!data) return false;
         if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
             if (Array.isArray(value)) {
-                return value.some((v) => {
-                    const dateValue = new SDate(v, "yyyy-MM-dd");
-                    return data.getTime() < dateValue.getTime()
-                });
-            } else {
-                const dateValue = new SDate(value, "yyyy-MM-dd");
-                return data.getTime() < dateValue.getTime()
+                return value.some((v) => dataDay < startOfDay(v));
             }
+            return dataDay < startOfDay(value)
         }
         if (filtro.type == "time") {
             const dataMinutes = minutesOfDay(data);
@@ -112,20 +152,23 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
             }
             return dataMinutes < minutesOfDay(value)
         }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime < toTimestamp(v));
+            }
+            return dataTime < toTimestamp(value)
+        }
         return data < value
     },
     [OPERATORS.GREATER_THAN_OR_EQUAL]: (data, value, filtro) => {
         if (!data) return false;
         if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
             if (Array.isArray(value)) {
-                return value.some((v) => {
-                    const dateValue = new SDate(v, "yyyy-MM-dd");
-                    return data.getTime() >= dateValue.getTime()
-                });
-            } else {
-                const dateValue = new SDate(value, "yyyy-MM-dd");
-                return data.getTime() >= dateValue.getTime()
+                return value.some((v) => dataDay >= startOfDay(v));
             }
+            return dataDay >= startOfDay(value)
         }
         if (filtro.type == "time") {
             const dataMinutes = minutesOfDay(data);
@@ -134,20 +177,23 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
             }
             return dataMinutes >= minutesOfDay(value)
         }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime >= toTimestamp(v));
+            }
+            return dataTime >= toTimestamp(value)
+        }
         return data >= value
     },
     [OPERATORS.LESS_THAN_OR_EQUAL]: (data, value, filtro) => {
         if (!data) return false;
         if (filtro.type == "date") {
+            const dataDay = startOfDay(data);
             if (Array.isArray(value)) {
-                return value.some((v) => {
-                    const dateValue = new SDate(v, "yyyy-MM-dd");
-                    return data.getTime() <= dateValue.getTime()
-                });
-            } else {
-                const dateValue = new SDate(value, "yyyy-MM-dd");
-                return data.getTime() <= dateValue.getTime()
+                return value.some((v) => dataDay <= startOfDay(v));
             }
+            return dataDay <= startOfDay(value)
         }
         if (filtro.type == "time") {
             const dataMinutes = minutesOfDay(data);
@@ -155,6 +201,13 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
                 return value.some((v) => dataMinutes <= minutesOfDay(v));
             }
             return dataMinutes <= minutesOfDay(value)
+        }
+        if (filtro.type == "datetime") {
+            const dataTime = toTimestamp(data);
+            if (Array.isArray(value)) {
+                return value.some((v) => dataTime <= toTimestamp(v));
+            }
+            return dataTime <= toTimestamp(value)
         }
         return data <= value
     },
@@ -202,14 +255,18 @@ const OPERATORS_FUNCTIONS: { [key: string]: (data: any, value: any, filtro: Filt
         const [start, end] = value;
 
         if (filtro.type === "date") {
-            const startDate = new SDate(start, "yyyy-MM-dd");
-            const endDate = new SDate(end, "yyyy-MM-dd");
-            return data.getTime() >= startDate.getTime() && data.getTime() <= endDate.getTime();
+            const dataDay = startOfDay(data);
+            return dataDay >= startOfDay(start) && dataDay <= startOfDay(end);
         }
 
         if (filtro.type === "time") {
             const dataMinutes = minutesOfDay(data);
             return dataMinutes >= minutesOfDay(start) && dataMinutes <= minutesOfDay(end);
+        }
+
+        if (filtro.type === "datetime") {
+            const dataTime = toTimestamp(data);
+            return dataTime >= toTimestamp(start) && dataTime <= toTimestamp(end);
         }
 
         return data >= start && data <= end;

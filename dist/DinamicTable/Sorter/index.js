@@ -27,6 +27,7 @@ var Sorter = /** @class */ (function () {
                         compareResult = Number(valueA) - Number(valueB);
                         break;
                     case 'date':
+                    case 'datetime':
                         if (sorter.dateFormat) {
                             console.log("Asdasdas");
                             var a1 = new SDate(valueA);

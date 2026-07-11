@@ -34,6 +34,7 @@ export default class Sorter {
                         compareResult = Number(valueA) - Number(valueB);
                         break;
                     case 'date':
+                    case 'datetime':
                         if(sorter.dateFormat) {
                             console.log("Asdasdas");
                             const a1= new SDate(valueA);
